@@ -1,0 +1,7 @@
+{
+  "uuid": "clima-barra@gtyba",
+  "name": "Clima na Barra",
+  "description": "Temperatura e condição atual na barra superior; clique para ver o gráfico do dia (temp. e chance de chuva a cada 4h). Dados: Open-Meteo.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

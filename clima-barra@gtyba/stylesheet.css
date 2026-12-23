@@ -1,0 +1,10 @@
+.clima-label { padding-left: 4px; }
+.clima-popup { padding: 6px 12px; }
+.clima-city { font-weight: bold; font-size: 1.1em; }
+.clima-sub { color: #bbb; font-size: 0.9em; }
+.clima-big { font-size: 2em; font-weight: bold; padding-left: 8px; }
+.clima-max { color: #ff8a65; font-weight: bold; }
+.clima-min { color: #64b5f6; font-weight: bold; padding-left: 12px; }
+.clima-rain { color: #90caf9; padding-left: 12px; }
+.clima-hour { font-size: 0.85em; color: #ccc; }
+.clima-updated { font-size: 0.75em; color: #888; padding-top: 4px; }
