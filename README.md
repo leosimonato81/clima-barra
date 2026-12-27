@@ -31,6 +31,13 @@ A detecção usa a internet e pode errar. Clique no clima, abra **Localização 
 
 Para mostrar sempre a mesma cidade, desligue **Automática**.
 
+## Como ler a chuva
+
+- **Na barra:** `17h` é a hora em que a chuva passa a ser provável. Uma porcentagem, como `86%`, é a chance já nesta hora.
+- **No gráfico:** cada porcentagem é a maior chance dentro do período escrito embaixo, como `15–19h`.
+
+É uma previsão: mesmo com chance alta, pode não chover onde você está.
+
 ## Atualizar
 
 Na pasta do projeto, rode os comandos abaixo e entre de novo na sessão. Suas cidades são mantidas.

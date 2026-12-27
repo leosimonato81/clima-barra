@@ -24,6 +24,7 @@ const POINTS = 6;               // colunas do gráfico
 const STEP_HOURS = 4;           // horas entre colunas
 const DAYS = 3;                 // próximos dias
 const RAIN_LIKELY = 50;         // % a partir da qual a chuva é "provável"
+const RAIN_AMOUNT = 0.2;        // mm por hora a partir dos quais há chuva de fato na previsão
 const RAIN_HINT_HOURS = 6;      // antecedência do aviso de chuva na barra
 // Posição na barra: 'center' (ao lado do relógio), 'right' ou 'left'.
 // No centro, índice 0 = à esquerda do relógio; 1 = à direita.
@@ -162,7 +163,11 @@ function parseForecast(json, now) {
     // A chance em hr.time[i] se refere à hora que TERMINA em hr.time[i].
     const next24 = [];
     for (let i = start + 1; i <= start + 24 && i < hr.time.length; i++)
-        next24.push({from: hr.time[i] - HOUR, rain: hr.precipitation_probability[i] ?? 0});
+        next24.push({
+            from: hr.time[i] - HOUR,
+            rain: hr.precipitation_probability[i] ?? 0,
+            amount: hr.precipitation[i] ?? 0,
+        });
 
     const points = [];
     for (let n = 0; n < POINTS; n++) {
@@ -174,7 +179,8 @@ function parseForecast(json, now) {
                 worst = j;
         }
         points.push({
-            label: n === 0 ? 'Agora' : `${String(hourOf(hr.time[i])).padStart(2, '0')}h`,
+            // O período a que a chance de chuva se refere.
+            label: `${hourOf(hr.time[i])}–${hourOf(hr.time[i] + STEP_HOURS * HOUR)}h`,
             temp: n === 0 ? cur.temperature_2m : hr.temperature_2m[i],
             rain: Math.max(0, ...next24.slice(n * STEP_HOURS, (n + 1) * STEP_HOURS).map(h => h.rain)),
             icon: n === 0
@@ -188,10 +194,11 @@ function parseForecast(json, now) {
     const maxRain = Math.max(0, ...next24.map(h => h.rain));
     const wetNow = isWet(cur.weather_code);
     const first = wetNow ? 0 : next24.findIndex(h => h.rain >= RAIN_LIKELY);
-    let summary, hint = null;
+    let summary, detail = null, hint = null;
     if (first >= 0) {
         const from = next24[first].from;
-        const end = next24.find((h, i) => i > first && h.rain < RAIN_LIKELY)?.from;
+        const endIndex = next24.findIndex((h, i) => i > first && h.rain < RAIN_LIKELY);
+        const end = next24[endIndex]?.from;
         const endHour = end && hourOf(end);
         if (from <= now) {
             const day = end && isTomorrow(end) && endHour !== 0 ? ' de amanhã' : '';
@@ -205,7 +212,16 @@ function parseForecast(json, now) {
                 : `Pode chover ${day}a partir ${sinceHour(hourOf(from))}`;
         }
         if (!wetNow && from - now <= RAIN_HINT_HOURS * HOUR)
-            hint = from <= now ? 'logo' : `${hourOf(from)}h`;
+            hint = from <= now ? `${next24[first].rain}%` : `${hourOf(from)}h`;
+
+        // A chance pode ser alta horas antes de a previsão indicar alguma quantidade de chuva.
+        const period = next24.slice(first, endIndex < 0 ? undefined : endIndex);
+        const wettest = period.findIndex(h => h.amount >= RAIN_AMOUNT);
+        if (!wetNow && wettest > 0) {
+            const t = period[wettest].from;
+            const day = isTomorrow(t) && !isTomorrow(from) ? ' de amanhã' : '';
+            detail = `Mais provável a partir ${sinceHour(hourOf(t))}${day}`;
+        }
     } else if (maxRain >= 20) {
         summary = `Pouca chance de chuva (até ${maxRain}%)`;
     } else {
@@ -224,7 +240,8 @@ function parseForecast(json, now) {
 
     const [icon, name] = weatherInfo(cur.weather_code, cur.is_day === 1);
     return {
-        icon, condition: wetNow ? `Possível ${name.toLowerCase()}` : name, summary, hint, points, days,
+        icon, summary, detail, hint, points, days,
+        condition: wetNow ? `Possível ${name.toLowerCase()}` : name,
         temp: Math.round(cur.temperature_2m),
         feels: Math.round(cur.apparent_temperature),
         max: Math.round(daily.temperature_2m_max[0]),
@@ -364,7 +381,11 @@ class ClimaIndicator extends PanelMenu.Button {
         const today = new St.BoxLayout();
         this._summaryLabel = new St.Label({style_class: 'clima-summary', x_expand: true});
         this._rangeLabel = new St.Label({opacity: DIM});
-        today.add_child(this._summaryLabel);
+        this._detailLabel = new St.Label({style_class: 'clima-small', opacity: DIM, visible: false});
+        const rain = column({x_expand: true});
+        rain.add_child(this._summaryLabel);
+        rain.add_child(this._detailLabel);
+        today.add_child(rain);
         today.add_child(this._rangeLabel);
         this._details.add_child(today);
 
@@ -622,7 +643,7 @@ class ClimaIndicator extends PanelMenu.Button {
             const json = await this._fetchJson('https://api.open-meteo.com/v1/forecast' +
                 `?latitude=${latitude}&longitude=${longitude}` +
                 '&current=temperature_2m,apparent_temperature,weather_code,is_day' +
-                '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
+                '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day' +
                 '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
                 `&timezone=${encodeURIComponent(timezone)}&timeformat=unixtime&forecast_days=${DAYS + 1}`,
             cancellable);
@@ -672,13 +693,15 @@ class ClimaIndicator extends PanelMenu.Button {
         this._label.text = `${f.temp}°`;
         this._hintBox.visible = f.hint !== null;
         this._hintLabel.text = f.hint ?? '';
-        this.accessible_name = `Clima: ${f.temp} graus, ${f.condition}. ${f.summary}`;
+        this.accessible_name = `Clima: ${f.temp} graus, ${f.condition}. ${[f.summary, f.detail].filter(Boolean).join('. ')}`;
 
         this._bigIcon.icon_name = f.icon;
         this._bigTemp.text = `${f.temp}°`;
         this._condLabel.text = f.feels === f.temp
             ? f.condition : `${f.condition} · sensação ${f.feels}°`;
         this._summaryLabel.text = f.summary;
+        this._detailLabel.text = f.detail ?? '';
+        this._detailLabel.visible = f.detail !== null;
         this._rangeLabel.text = `↑ ${f.max}°  ↓ ${f.min}°`;
 
         f.points.forEach((p, i) => {
