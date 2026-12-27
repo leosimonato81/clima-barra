@@ -49,6 +49,6 @@ rm -rf ~/.local/share/gnome-shell/extensions/clima-barra@gtyba
 
 ## Créditos
 
-Adaptado de um projeto original de um amigo.
+Projeto original de [@travad404](https://github.com/travad404), adaptado por [@leosimonato81](https://github.com/leosimonato81).
 
 Previsão e busca de cidades: [Open-Meteo](https://open-meteo.com/). Localização pela internet: [ipwho.is](https://ipwho.is/) e [geojs.io](https://www.geojs.io/).
