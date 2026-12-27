@@ -1,10 +1,19 @@
-.clima-label { padding-left: 4px; }
-.clima-popup { padding: 6px 12px; }
-.clima-city { font-weight: bold; font-size: 1.1em; }
-.clima-sub { color: #bbb; font-size: 0.9em; }
-.clima-big { font-size: 2em; font-weight: bold; padding-left: 8px; }
-.clima-max { color: #ff8a65; font-weight: bold; }
-.clima-min { color: #64b5f6; font-weight: bold; padding-left: 12px; }
-.clima-rain { color: #90caf9; padding-left: 12px; }
-.clima-hour { font-size: 0.85em; color: #ccc; }
-.clima-updated { font-size: 0.75em; color: #888; padding-top: 4px; }
+/* Sem cores fixas: texto, fundo e destaque vêm do tema do Shell (claro ou escuro). */
+.clima-hint { padding-left: 2px; }
+
+.clima-popup { padding: 9px 15px 3px 15px; spacing: 12px; min-width: 25em; }
+.clima-details { spacing: 15px; }
+.clima-header { spacing: 9px; }
+.clima-city { font-weight: bold; font-size: 1.15em; }
+.clima-big { font-size: 2.2em; font-weight: 300; }
+.clima-big-icon { icon-size: 36px; }
+.clima-summary { font-weight: bold; }
+.clima-small { font-size: 0.9em; }
+.clima-icon { icon-size: 16px; }
+
+.clima-chart { height: 8em; font-size: 0.9em; font-weight: bold; -clima-rain-color: -st-accent-color; }
+.clima-column { spacing: 4px; padding-top: 3px; }
+.clima-day { spacing: 6px; }
+.clima-refresh { padding: 6px; }
+.clima-refresh StIcon { icon-size: 16px; }
+.clima-search { min-width: 14em; }
